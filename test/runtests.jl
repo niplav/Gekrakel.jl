@@ -1,4 +1,5 @@
 using Gekrakel
+using StochasticOrders
 using MonteCarloMeasurements
 using Distributions
 using Statistics
@@ -194,7 +195,7 @@ end
 end
 
 @testset "dominance adapter" begin
-	# The orders themselves are StochasticDominance.jl's business and are
+	# The orders themselves are StochasticOrders.jl's business and are
 	# tested there. What belongs here is that `Node`s reach them correctly and
 	# that the three Gekrakel-specific parts work: unwrapping, the
 	# integrability guard, and returning `Node`s from the lattice ops.
@@ -261,7 +262,7 @@ end
 @testset "sweep" begin
 	base = normal(0, 1)                       # one leaf, shared by every cell
 	g = sweep((x, y) -> base * x + y, (1.0, 4.0), (0.0, 3.0); n=(5, 4),
-		xlab="a", ylab="b", slab="med")
+		xlab="a", ylab="b", slab="med", frontier=undominated)
 	@test size(g.nodes) == (5, 4) && size(g.vals) == (5, 4)
 	@test length(g.xs) == 5 && length(g.ys) == 4
 	@test !isempty(g.front)
@@ -274,6 +275,13 @@ end
 	@test occursin("<title>", h)                     # per-cell hover
 	@test occursin("rotate(-90)", h)                 # y-axis label
 	@test occursin("b ∈", sprint(show, MIME"text/plain"(), g))
+
+	# no frontier asked for: none computed, and no "0 undominated" shown
+	g0 = sweep((x, y) -> base * x + y, (1.0, 4.0), (0.0, 3.0); n=(3, 3))
+	@test g0.front === nothing
+	@test !occursin("undominated", sprint(show, MIME"text/plain"(), g0))
+	@test !occursin("undominated",
+		sprint((io, v) -> show(io, MIME"text/html"(), v), g0))
 	@test_throws ErrorException sweep((x, y) -> base, (4.0, 1.0), (0.0, 3.0))
 
 	# cells built from their own fresh leaves are mutually independent, which

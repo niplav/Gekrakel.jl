@@ -29,14 +29,10 @@ export Node, Gek,
 	nsamp, setnsamp!,
 	certify, sweep, Sweep
 
-# Re-exported from StochasticOrders, which owns the orders themselves. Gekrakel
-# only adds `Node` methods to them (see `dominance.jl`), so a user who has
-# `using Gekrakel` needs these names to reach those methods at all. Every one
-# is explicitly imported there rather than picked up from `using`, so a rename
-# upstream fails loudly here instead of quietly changing what this exports.
-export relate, fosd, sosd, icx, statewise, pgeq, wass, margin, DomMargin,
-	lub, glb, ⊔, ⊓, envelope, regret,
-	domgraph, hasse, domlevels, undominated, dominating, margins, robust
+# The stochastic orders (`fosd`, `pgeq`, `undominated`, …) belong to
+# StochasticOrders.jl, an optional dependency: `using StochasticOrders` next to
+# `using Gekrakel` loads `ext/GekrakelStochasticOrdersExt.jl`, which teaches
+# them to take `Node`s.
 
 include("node.jl")
 include("ctor.jl")
@@ -46,7 +42,7 @@ include("summary.jl")
 include("mixture.jl")
 include("show.jl")
 include("svg.jl")
-include("dominance.jl")
+include("certify.jl")
 include("sweep.jl")
 include("plots.jl")
 

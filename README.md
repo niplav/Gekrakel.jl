@@ -92,18 +92,20 @@ distfn(h -> value(h, 90), 0.5, 20; xlab="hr/day")    # ℝ → distribution: qua
 sweep((h, d) -> value(h, d), (0.5, 20), (5, 90))     # ℝ² → distribution: heatmap
 ```
 
-`sweep` also outlines the inputs whose outputs nobody stochastically
-dominates. Build the distributions *outside* the function you pass, so every
-cell shares the same randomness; `sweep` warns if they don't. A Plots.jl
-recipe is included as well.
+With `frontier = undominated` (from StochasticOrders.jl, below) `sweep` also
+outlines the inputs whose outputs nobody stochastically dominates. Build the
+distributions *outside* the function you pass, so every cell shares the same
+randomness; `sweep` warns if they don't. A Plots.jl recipe is included as well.
 
 ## Comparing options
 
 The dominance orders live in
 [StochasticOrders.jl](../StochasticOrders.jl), which works on any sample
-vectors; Gekrakel re-exports them for distributions.
+vectors and is optional here. Load both, and the orders take distributions:
 
 ```julia
+using Gekrakel, StochasticOrders
+
 fosd(x, y)          # does x first-order dominate y?
 pgeq(x, y)          # P(x ≥ y), using the shared randomness
 undominated(xs)     # options nothing dominates
@@ -143,16 +145,17 @@ analytically or estimated from samples.
 | `gek(x)`, `samples(x)`, `rand(x, k)`, `exact(x)` | |
 | `spark(x)`, `svgdens(x)`, `distfn`, `sweep` | display |
 | `nsamp()`, `setnsamp!(n)` | particle count |
-| `fosd`, `sosd`, `statewise`, `pgeq`, `margin`, `undominated`, `robust`, … | see StochasticOrders.jl |
+| `fosd`, `sosd`, `statewise`, `pgeq`, `margin`, `undominated`, `robust`, … | with `using StochasticOrders`; see there |
 | `certify(x, y)` | dominance from closed forms |
 
 ## Installation
 
-Unregistered, and depends on the sibling package StochasticOrders.jl:
+Unregistered. The dominance orders additionally want the sibling package
+StochasticOrders.jl (an optional dependency; the tests use it):
 
 ```julia
 using Pkg
-Pkg.develop(path="../StochasticOrders.jl")
+Pkg.develop(path="../StochasticOrders.jl")   # optional
 Pkg.develop(path="../Gekrakel.jl")
 Pkg.test("Gekrakel")
 ```

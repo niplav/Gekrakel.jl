@@ -2,8 +2,8 @@
 #
 # Two input dimensions plus a distribution is four-ish dimensions, and no
 # single glyph survives that. So: a heatmap of one scalar summary per cell,
-# with the dominance frontier outlined on it. The frontier is what turns a
-# picture of "how big is the answer here" into "which inputs are even
+# optionally with a dominance frontier outlined on it. The frontier is what
+# turns a picture of "how big is the answer here" into "which inputs are even
 # candidates".
 #
 # Diverging blue↔red with a neutral grey midpoint, four steps per arm, matched
@@ -22,10 +22,14 @@ const NEGD = ("#892a35", "#b13d4b", "#d65665", "#e4838c")   # dark, negative
 const MIDL, MIDD = "#f0efec", "#383835"
 
 """
-	sweep(f, (xlo,xhi), (ylo,yhi); n=(16,16), stat=median, xlab, ylab)
+	sweep(f, (xlo,xhi), (ylo,yhi); n=(16,16), stat=median, xlab, ylab, frontier)
 
-Evaluate `f(x, y)` across the box and render it as a heatmap of `stat`, with
-the first-order-undominated cells outlined.
+Evaluate `f(x, y)` across the box and render it as a heatmap of `stat`.
+
+`frontier`, if given, maps the cells' column-major `Vector{Node}` to the linear
+indices to outline: with StochasticOrders.jl loaded, `frontier = undominated`
+rings the first-order-undominated cells, and
+`frontier = ns -> undominated(ns; order = :second)` the second-order ones.
 
 `stat` defaults to `median`. For a decision, `x -> 1 - cdf(x, 0)` is usually
 more to the point — the probability the outcome beats zero.
@@ -42,7 +46,7 @@ struct Sweep
 	ys::Vector{Float64}
 	nodes::Matrix{Node}
 	vals::Matrix{Float64}
-	front::Vector{Int}       # linear indices of the undominated cells
+	front::Union{Nothing,Vector{Int}}   # linear indices of outlined cells
 	xlab::String
 	ylab::String
 	slab::String
@@ -51,14 +55,14 @@ end
 function sweep(f, xr::Tuple{Real,Real}, yr::Tuple{Real,Real};
 		n::Tuple{Int,Int}=(16, 16), stat=median,
 		xlab::AbstractString="x", ylab::AbstractString="y",
-		slab::AbstractString="median", frontier::Bool=true)
+		slab::AbstractString="median", frontier=nothing)
 	xr[1] < xr[2] && yr[1] < yr[2] || error("need lo < hi on both axes")
 	xs = collect(range(float(xr[1]), float(xr[2]), length=n[1]))
 	ys = collect(range(float(yr[1]), float(yr[2]), length=n[2]))
 	ns = [gek(f(x, y)) for x in xs, y in ys]
 	_coupled(ns)
 	vals = [float(stat(v)) for v in ns]
-	front = frontier ? undominated(vec(ns)) : Int[]
+	front = frontier === nothing ? nothing : frontier(vec(ns))
 	Sweep(xs, ys, ns, vals, front, xlab, ylab, slab)
 end
 
@@ -74,6 +78,8 @@ function _coupled(ns::AbstractArray{Node})
 		are comparing unrelated randomness."""
 	nothing
 end
+
+_infront(g::Sweep, lin) = g.front !== nothing && lin in g.front
 
 # Bin a value onto the diverging scale: index 0 is the neutral midpoint,
 # 1..4 the positive arm, -1..-4 the negative arm.
@@ -119,11 +125,11 @@ function Base.show(io::IO, ::MIME"text/html", g::Sweep)
 			"' height='", ch - 2, "' rx='2' fill='", _binfill(_bin(v, lo, hi)),
 			"'><title>", g.xlab, " ", num(g.xs[i]), ", ", g.ylab, " ",
 			num(g.ys[j]), "\n", g.slab, " ", num(v),
-			lin in g.front ? "\nundominated" : "", "</title></rect>")
+			_infront(g, lin) ? "\nundominated" : "", "</title></rect>")
 	end
 	# the frontier, drawn as a ring on the cells nothing dominates — a second
 	# encoding, so membership is never carried by colour alone
-	for lin in g.front
+	for lin in something(g.front, Int[])
 		i = mod1(lin, nx)
 		j = 1 + (lin - i) ÷ nx
 		print(b, "<rect x='", pad + (i - 1) * cw + 1, "' y='", h - j * ch + 1,
@@ -160,8 +166,9 @@ function Base.show(io::IO, ::MIME"text/html", g::Sweep)
 	print(io, "<div class='", id, "' style='font-family:monospace;font-size:.85em'>",
 		_gridcss(id),
 		_svg(pad + w + 120, h + 56, String(take!(b))),
-		"<div style='opacity:.55;padding-top:6px'>", nx * ny, " cells, ",
-		length(g.front), " undominated", "</div></div>")
+		"<div style='opacity:.55;padding-top:6px'>", nx * ny, " cells",
+		g.front === nothing ? "" : string(", ", length(g.front), " undominated"),
+		"</div></div>")
 end
 
 function Base.show(io::IO, ::MIME"text/plain", g::Sweep)
@@ -169,6 +176,7 @@ function Base.show(io::IO, ::MIME"text/plain", g::Sweep)
 		g.xlab, " ∈ [", num(g.xs[1]), ", ", num(g.xs[end]), "], ",
 		g.ylab, " ∈ [", num(g.ys[1]), ", ", num(g.ys[end]), "]")
 	print(io, "  ", g.slab, " ", num(minimum(g.vals)), " … ",
-		num(maximum(g.vals)), ";  ", length(g.front), " of ",
-		length(g.vals), " undominated")
+		num(maximum(g.vals)))
+	g.front === nothing ||
+		print(io, ";  ", length(g.front), " of ", length(g.vals), " undominated")
 end
