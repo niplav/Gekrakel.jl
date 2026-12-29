@@ -290,6 +290,47 @@ end
 		(1.0, 2.0), (0.0, 1.0); n=(2, 2))
 end
 
+@testset "mountains" begin
+	base = normal(0, 1)
+	f(x, y) = base * x + y - 2
+	h(w) = sprint((io, v) -> show(io, MIME"text/html"(), v), w)
+	m = mountains(f, (0.0, 1.0), (0.0, 1.0); n = (5, 4), xlab = "a", ylab = "b")
+	@test m isa Plot3D
+	@test occursin("mountains 5×4", sprint(show, m))
+	@test occursin("Plotly.newPlot", h(m)) && occursin("'q50'", h(m))
+	@test occursin("start: 0, end: 0", h(m))        # the zero contour
+	@test occursin("prefers-color-scheme: dark", h(m))
+	@test occursin("surfacecolor", h(m))            # trace builder offers it
+	@test occursin("const P = null", h(m))
+	@test !occursin("const P = null",
+		h(mountains(f, (0.0, 1.0), (0.0, 1.0); n = (3, 3), color = :pgt0)))
+	@test_throws ErrorException mountains(f, (0.0, 1.0), (0.0, 1.0); color = :x)
+
+	# from a Sweep: its own cells and labels, no re-evaluation
+	g = sweep(f, (0.0, 1.0), (0.0, 1.0); n = (4, 3), xlab = "hr", ylab = "d")
+	@test occursin("mountains 4×3", sprint(show, mountains(g)))
+	@test occursin("'hr'", h(mountains(g)))
+	q = quantsweep(g; ps = 0.1:0.1:0.9)
+	@test occursin("9 levels", sprint(show, q))
+	@test occursin("type='range'", h(q)) && occursin("Plotly.react", h(q))
+
+	# symlog: odd, monotone, linear-ish inside s, log outside
+	t = Gekrakel.Symlog(1.0)
+	@test t(0) == 0 && t(-5) == -t(5) && t(999) ≈ 3
+	@test !occursin("0.1'", Gekrakel._ticks(t, -100, 100))  # nothing inside ±s
+
+	# plotly: CDN by default, inlined from GEKRAKEL_PLOTLY when it is a file
+	withenv("GEKRAKEL_PLOTLY" => nothing) do
+		@test occursin(Gekrakel.PLOTLY_CDN, h(m))
+	end
+	p = tempname()
+	write(p, "window.Plotly = {};")
+	withenv("GEKRAKEL_PLOTLY" => p) do
+		w = h(mountains(f, (0.0, 1.0), (0.0, 1.0); n = (3, 3)))
+		@test occursin("window.Plotly = {};", w) && !occursin(Gekrakel.PLOTLY_CDN, w)
+	end
+end
+
 @testset "comparisons refuse to guess" begin
 	@test_throws Exception normal(0, 1) > 0
 end

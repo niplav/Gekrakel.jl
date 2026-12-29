@@ -31,8 +31,9 @@ indices to outline: with StochasticOrders.jl loaded, `frontier = undominated`
 rings the first-order-undominated cells, and
 `frontier = ns -> undominated(ns; order = :second)` the second-order ones.
 
-`stat` defaults to `median`. For a decision, `x -> 1 - cdf(x, 0)` is usually
-more to the point — the probability the outcome beats zero.
+`stat` defaults to `median`. For a decision, the probability the outcome beats
+zero is usually more to the point; the colour scale is centred on zero, so
+shift it there: `stat = x -> 1 - cdf(x, 0) - 0.5, slab = "P(>0) − ½"`.
 
 `f` is called `n₁ · n₂` times, so a 16×16 grid is 256 model evaluations.
 

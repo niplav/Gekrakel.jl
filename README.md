@@ -90,12 +90,23 @@ plot, with no `plot` call. For functions of one or two variables:
 ```julia
 distfn(h -> value(h, 90), 0.5, 20; xlab="hr/day")    # ℝ → distribution: quantile bands
 sweep((h, d) -> value(h, d), (0.5, 20), (5, 90))     # ℝ² → distribution: heatmap
+mountains((h, d) -> value(h, d), (0.5, 20), (5, 90)) # … as stacked 3-D quantile surfaces
+quantsweep((h, d) -> value(h, d), (0.5, 20), (5, 90))# … one quantile level at a time
 ```
 
 With `frontier = undominated` (from StochasticOrders.jl, below) `sweep` also
 outlines the inputs whose outputs nobody stochastically dominates. Build the
 distributions *outside* the function you pass, so every cell shares the same
 randomness; `sweep` warns if they don't. A Plots.jl recipe is included as well.
+
+`mountains` and `quantsweep` draw the same thing in 3-D, as rotatable
+plotly.js widgets: the quantile surfaces stacked over the plane, coloured red
+below zero and blue above, on a symlog height axis. The line where the
+p-quantile surface crosses zero is exactly where P(value > 0) = 1 − p, so
+`quantsweep`'s slider moves the iso-probability line across the plane. Both
+also take a `Sweep`. plotly.js comes from its CDN, or is inlined from a local
+copy if `GEKRAKEL_PLOTLY` names one (use the gl3d bundle, it is 1.7 MB rather
+than 4.6).
 
 ## Comparing options
 
@@ -144,6 +155,7 @@ analytically or estimated from samples.
 | `truncate`, `truncateLeft`, `truncateRight`, `clamp` | |
 | `gek(x)`, `samples(x)`, `rand(x, k)`, `exact(x)` | |
 | `spark(x)`, `svgdens(x)`, `distfn`, `sweep` | display |
+| `mountains`, `quantsweep` | 3-D display of ℝ² → distribution |
 | `nsamp()`, `setnsamp!(n)` | particle count |
 | `fosd`, `sosd`, `statewise`, `pgeq`, `margin`, `undominated`, `robust`, … | with `using StochasticOrders`; see there |
 | `certify(x, y)` | dominance from closed forms |

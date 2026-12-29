@@ -27,7 +27,7 @@ export Node, Gek,
 	mean, var, std, stdev, median, quantile, cdf, pdf, inv_cdf,
 	samples, parts, credible, spark, svgdens, distfn, DistFn, exact,
 	nsamp, setnsamp!,
-	certify, sweep, Sweep
+	certify, sweep, Sweep, mountains, quantsweep, Plot3D
 
 # The stochastic orders (`fosd`, `pgeq`, `undominated`, …) belong to
 # StochasticOrders.jl, an optional dependency: `using StochasticOrders` next to
@@ -44,6 +44,7 @@ include("show.jl")
 include("svg.jl")
 include("certify.jl")
 include("sweep.jl")
+include("mountains.jl")
 include("plots.jl")
 
 end # module
